@@ -125,6 +125,19 @@ async def test_tool_exception_becomes_structured_error(monkeypatch):
     assert _body(result) == {"success": False, "error": "boom"}
 
 
+async def test_tool_failure_result_sets_is_error(monkeypatch):
+    def _fails(*args, **kwargs):
+        return {"success": False, "error": "no such handle"}
+
+    _replace_tool(monkeypatch, "query_registry", _fails)
+
+    async with _connected_session() as session:
+        result = await session.call_tool("query_registry", {"task": "forecaster"})
+
+    assert result.is_error is True
+    assert _body(result) == {"success": False, "error": "no such handle"}
+
+
 @pytest.fixture
 def plot_handle():
     idx = pd.date_range("2020-01", periods=12, freq="MS")
@@ -176,6 +189,7 @@ async def test_plot_failure_returns_text_only():
     async with _connected_session() as session:
         result = await session.call_tool("plot", {"args": [{"$handle": "missing_handle"}]})
 
+    assert result.is_error is True
     body = _body(result)
     assert body["success"] is False
     assert "missing_handle" in body["error"]
