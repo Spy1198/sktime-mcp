@@ -86,3 +86,12 @@ def test_level_sizes_of_a_subset_count_only_its_own_labels():
     frame = pd.DataFrame({"y": range(48)}, index=index)
     assert describe_index(frame.index)["level_sizes"] == [2, 4, 6]
     assert describe_index(frame.loc[["a"]].index)["level_sizes"] == [1, 4, 6]
+
+
+def test_tags_that_hold_classes_are_shown():
+    calls.instantiate("DateTimeFeatures()", "features")
+    response = calls.call_method("features", "get_tags")
+    assert response["success"], response
+    tags = response["result"]["value"]
+    assert tags["X_inner_mtype"]
+    json.dumps(tags)
